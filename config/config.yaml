@@ -1,0 +1,62 @@
+# Configuration du système de recommandation
+
+data:
+  movies_path: "data/raw/movies.csv"
+  ratings_path: "data/raw/ratings.csv"
+  processed_path: "data/processed/"
+  
+model:
+  collaborative_filtering:
+    method: "user-based"  # ou "item-based"
+    k_neighbors: 20
+    
+  content_based:
+    max_features: 1000
+    min_df: 2
+    
+  hybrid:
+    cf_weight: 0.6
+    cb_weight: 0.4
+    
+  svd:
+    n_factors: 100
+    n_epochs: 20
+    learning_rate: 0.005
+    regularization: 0.02
+  
+  svdpp:
+    n_factors: 100
+    n_epochs: 20
+    learning_rate: 0.005
+    regularization: 0.02
+  
+  ncf:
+    embedding_dim: 50
+    hidden_layers: [128, 64, 32]
+    n_epochs: 10
+    learning_rate: 0.001
+    dropout: 0.2
+  
+  ensemble:
+    weights:
+      svd: 0.35
+      svdpp: 0.35
+      hybrid: 0.30
+  
+  diversity:
+    diversity_weight: 0.3
+    min_diversity: 0.5
+
+evaluation:
+  k_values: [5, 10, 20]
+  test_size: 0.2
+  cross_validation: 5
+    
+evaluation:
+  test_size: 0.2
+  random_state: 42
+  k_values: [5, 10, 20]
+  
+recommendations:
+  default_n: 10
+  min_rating_threshold: 4.0
