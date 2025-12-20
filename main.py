@@ -1,55 +1,50 @@
 import time
-from src.models.advanced_recommender import AdvancedRecommenderSystem
 
+from src.evaluation.metrics import update_system_with_fast_evaluation
+from src.models.recommender_system import RecommenderSystem
+from src.data.data_loader import MovieLensDataLoader
+from src.data.preprocessor import MoviePreprocessor
 
 def main():
     """Fonction principale"""
     print("\n" + "="*70)
-    print(" SYSTÈME DE RECOMMANDATION AVANCÉ ")
+    print(" SYSTÈME COMPLET DE RECOMMANDATION MOVIELENS ")
     print("="*70)
     
     start_time = time.time()
     
     # Initialiser le système
-    system = AdvancedRecommenderSystem()
+    system = RecommenderSystem()
+    update_system_with_fast_evaluation(system)
+    system.evaluate_all_fast(k=10)
     
-    # 1. Charger et prétraiter les données
-    loader = system.load_and_preprocess_data(
-        'data/processed/movies_processed.csv',
-        'data/processed/ratings_synthetic.csv'
+    # 1. Charger et préparer les données
+    # OPTION 1: Fichiers .dat (MovieLens original)
+    system.load_and_prepare(
+        _loader = MovieLensDataLoader,
+        _preprocessor = MoviePreprocessor,
+        movies_path='data/processed/movies_1m.csv',
+        ratings_path='data/processed/ratings_1m.csv',
+        test_size=0.2
     )
+
+    # 2. Entraîner tous les modèles
+    system.train_all_models(use_advanced=False)
     
-    # 2. Diviser en train/test
-    train_data, test_data = loader.split_train_test(system.ratings, test_size=0.2)
-    print(f"\nTrain: {len(train_data)} | Test: {len(test_data)}")
+    # 3. Évaluer
+    system.evaluate_all(k=10)
     
-    # Recréer la matrice avec les données d'entraînement
-    system.user_item_matrix = loader.create_user_item_matrix(train_data)
+    # 4. Démonstration
+    system.demo_recommendations(user_id=1, n=5)
     
-    # 3. Entraîner tous les modèles
-    system.train_baseline_models()
-    system.train_advanced_models()
-    
-    # 4. Créer l'ensemble et la diversité
-    system.create_ensemble_model()
-    system.add_diversity_enhancement()
-    
-    # 5. Évaluer les modèles
-    system.evaluate_models(test_data)
-    
-    # 6. Démonstration des recommandations
-    system.demonstrate_recommendations(user_id=1)
-    
-    # 7. Résumé des performances
-    system.show_performance_summary()
+    # 5. Résumé
+    system.show_summary()
     
     # Temps total
-    elapsed_time = time.time() - start_time
+    elapsed = time.time() - start_time
     print("\n" + "="*70)
-    print(f"  Temps d'exécution total: {elapsed_time:.2f} secondes")
+    print(f"Temps total: {elapsed:.1f} secondes")
     print("="*70)
-    
-    print("\n Système de recommandation avancé complété avec succès!")
     
     return system
 

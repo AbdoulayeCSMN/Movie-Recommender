@@ -4,12 +4,8 @@ from scipy.sparse import csr_matrix
 from sklearn.decomposition import TruncatedSVD, NMF
 from sklearn.preprocessing import StandardScaler
 import warnings
+
 warnings.filterwarnings('ignore')
-
-
-# ============================================================================
-# 1. MATRIX FACTORIZATION AVANCÉE
-# ============================================================================
 
 class MatrixFactorizationSVD:
     """SVD avec optimisation par descente de gradient stochastique"""
@@ -112,10 +108,6 @@ class MatrixFactorizationSVD:
         return predictions[:n_recommendations]
 
 
-# ============================================================================
-# 2. SVD++ (SVD avec informations implicites)
-# ============================================================================
-
 class SVDPlusPlus:
     """SVD++ - Intègre les feedbacks implicites"""
     
@@ -204,10 +196,6 @@ class SVDPlusPlus:
                 print(f"   Epoch {epoch+1}/{self.n_epochs} - RMSE: {rmse:.4f}")
 
 
-# ============================================================================
-# 3. NEURAL COLLABORATIVE FILTERING (NCF)
-# ============================================================================
-
 class NeuralCollaborativeFiltering:
     """Deep Learning pour les recommandations"""
     
@@ -289,10 +277,6 @@ class NeuralCollaborativeFiltering:
         return np.clip(self.forward(user_id, item_id), 0.5, 5.0)
 
 
-# ============================================================================
-# 4. FACTORIZATION MACHINES
-# ============================================================================
-
 class FactorizationMachines:
     """Factorization Machines - Gère les interactions de features"""
     
@@ -350,10 +334,6 @@ class FactorizationMachines:
                 print(f"   Epoch {epoch+1}/{self.n_epochs} - RMSE: {rmse:.4f}")
 
 
-# ============================================================================
-# 5. CONTEXT-AWARE RECOMMENDER
-# ============================================================================
-
 class ContextAwareRecommender:
     """Recommandations sensibles au contexte (temps, lieu, humeur)"""
     
@@ -390,10 +370,6 @@ class ContextAwareRecommender:
         adjusted_recs.sort(key=lambda x: x[1], reverse=True)
         return adjusted_recs[:n_recommendations]
 
-
-# ============================================================================
-# 6. ENSEMBLE RECOMMENDER
-# ============================================================================
 
 class EnsembleRecommender:
     """Combine plusieurs modèles pour de meilleures performances"""
@@ -448,11 +424,6 @@ class EnsembleRecommender:
         )
         
         return sorted_recs[:n_recommendations]
-
-
-# ============================================================================
-# 7. DIVERSITY & SERENDIPITY ENHANCER
-# ============================================================================
 
 class DiversityEnhancer:
     """Améliore la diversité et la sérendipité des recommandations"""
@@ -519,10 +490,6 @@ class DiversityEnhancer:
         
         return selected
 
-
-# ============================================================================
-# FONCTION PRINCIPALE DE DÉMONSTRATION
-# ============================================================================
 
 def demonstrate_advanced_system():
     """Démontre le système avancé"""

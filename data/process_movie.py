@@ -1,454 +1,358 @@
 import pandas as pd
 import numpy as np
-import json
-import ast
-from typing import List, Dict
+from typing import Tuple
 import re
 
-class MovieDataPreprocessor:
-    """Prétraitement complet des données de films"""
+class MovieLensPreprocessor:
+    """
+    Prétraitement des données MovieLens pour les modèles de recommandation
+    Compatible avec CF, CB et Hybrid models
+    """
     
-    def __init__(self, filepath: str):
-        self.filepath = filepath
+    def __init__(self):
         self.movies_df = None
+        self.ratings_df = None
+        self.users_df = None
         
-    def load_data(self):
-        """Charge les données depuis le CSV"""
-        print("Chargement des données...")
-        self.movies_df = pd.read_csv(self.filepath)
-        print(f"{len(self.movies_df)} films chargés")
-        print(f"Colonnes: {list(self.movies_df.columns)}")
-        return self.movies_df
+    def load_movielens_data(self, movies_path: str, ratings_path: str, users_path: str = None):
+        """
+        Charge les données MovieLens depuis les fichiers .dat
+        
+        Args:
+            movies_path: Chemin vers movies.dat
+            ratings_path: Chemin vers ratings.dat
+            users_path: Chemin vers users.dat (optionnel)
+        """
+        print("="*70)
+        print("CHARGEMENT DES DONNÉES MOVIELENS")
+        print("="*70)
+        
+        # Charger les films (MovieID::Title::Genres)
+        print("\n1. Chargement des films...")
+        self.movies_df = pd.read_csv(
+            movies_path,
+            sep='::',
+            engine='python',
+            names=['movieId', 'title', 'genres'],
+            encoding='latin-1'
+        )
+        print(f"   {len(self.movies_df)} films chargés")
+        
+        # Charger les ratings (UserID::MovieID::Rating::Timestamp)
+        print("\n2. Chargement des ratings...")
+        self.ratings_df = pd.read_csv(
+            ratings_path,
+            sep='::',
+            engine='python',
+            names=['userId', 'movieId', 'rating', 'timestamp'],
+            encoding='latin-1'
+        )
+        print(f"   {len(self.ratings_df)} ratings chargés")
+        
+        # Charger les utilisateurs (optionnel)
+        if users_path:
+            print("\n3. Chargement des utilisateurs...")
+            self.users_df = pd.read_csv(
+                users_path,
+                sep='::',
+                engine='python',
+                names=['userId', 'gender', 'age', 'occupation', 'zipcode'],
+                encoding='latin-1'
+            )
+            print(f"   {len(self.users_df)} utilisateurs chargés")
+        
+        return self.movies_df, self.ratings_df
     
-    def clean_basic_info(self):
-        """Nettoie les informations de base"""
-        print("\n1. Nettoyage des informations de base...")
+    def process_movies(self):
+        """
+        Traite les données des films pour le Content-Based Filtering
+        """
+        print("\n" + "="*70)
+        print("PRÉTRAITEMENT DES FILMS")
+        print("="*70)
         
-        # Supprimer les lignes sans titre
-        initial_count = len(self.movies_df)
-        self.movies_df = self.movies_df.dropna(subset=['title'])
-        print(f"   - Films sans titre supprimés: {initial_count - len(self.movies_df)}")
+        # 1. Extraire l'année du titre
+        print("\n1. Extraction de l'année...")
+        self.movies_df['year'] = self.movies_df['title'].str.extract(r'\((\d{4})\)')[0]
+        self.movies_df['year'] = pd.to_numeric(self.movies_df['year'], errors='coerce')
         
-        # Nettoyer le budget et revenue
-        self.movies_df['budget'] = pd.to_numeric(self.movies_df['budget'], errors='coerce').fillna(0)
-        self.movies_df['revenue'] = pd.to_numeric(self.movies_df['revenue'], errors='coerce').fillna(0)
+        # Nettoyer le titre (enlever l'année)
+        self.movies_df['title_clean'] = self.movies_df['title'].str.replace(r'\s*\(\d{4}\)\s*$', '', regex=True)
         
-        # Nettoyer popularity et vote_average
-        self.movies_df['popularity'] = pd.to_numeric(self.movies_df['popularity'], errors='coerce').fillna(0)
-        self.movies_df['vote_average'] = pd.to_numeric(self.movies_df['vote_average'], errors='coerce').fillna(0)
-        self.movies_df['vote_count'] = pd.to_numeric(self.movies_df['vote_count'], errors='coerce').fillna(0)
+        print(f"   Années extraites: {self.movies_df['year'].notna().sum()} films")
         
-        # Nettoyer runtime
-        self.movies_df['runtime'] = pd.to_numeric(self.movies_df['runtime'], errors='coerce').fillna(0)
-        
-        # Extraire l'année de release_date
-        self.movies_df['release_date'] = pd.to_datetime(self.movies_df['release_date'], errors='coerce')
-        self.movies_df['year'] = self.movies_df['release_date'].dt.year
-        
-        print("   Informations de base nettoyées")
-    
-    def parse_json_column(self, column_name: str, key: str = 'name') -> List[str]:
-        """Parse une colonne JSON et extrait les valeurs"""
-        def safe_parse(x):
-            try:
-                if pd.isna(x) or x == '':
-                    return []
-                # Remplacer les guillemets simples par doubles pour JSON valide
-                x = str(x).replace("'", '"')
-                data = json.loads(x)
-                if isinstance(data, list):
-                    return [item.get(key, '') for item in data if isinstance(item, dict)]
-                return []
-            except:
-                return []
-        
-        return self.movies_df[column_name].apply(safe_parse)
-    
-    def process_genres(self):
-        """Traite la colonne genres"""
+        # 2. Traiter les genres
         print("\n2. Traitement des genres...")
         
-        # Parser les genres depuis le format JSON/dict
-        if 'genres' in self.movies_df.columns:
-            # Si c'est déjà une string simple (ex: "Action Adventure")
-            if self.movies_df['genres'].dtype == 'object':
-                # Vérifier le format
-                sample = str(self.movies_df['genres'].iloc[0])
-                
-                if '[' in sample or '{' in sample:
-                    # Format JSON
-                    self.movies_df['genres_list'] = self.parse_json_column('genres', 'name')
-                else:
-                    # Format simple avec espaces
-                    self.movies_df['genres_list'] = self.movies_df['genres'].apply(
-                        lambda x: str(x).split() if pd.notna(x) else []
-                    )
-            
-            # Créer une version string pour TF-IDF
-            self.movies_df['genres_str'] = self.movies_df['genres_list'].apply(
-                lambda x: ' '.join(x) if isinstance(x, list) else ''
+        # Séparer les genres (format: "Action|Adventure|Sci-Fi")
+        self.movies_df['genres_list'] = self.movies_df['genres'].str.split('|')
+        
+        # Créer une colonne pour le Content-Based (espace au lieu de pipe)
+        self.movies_df['genres'] = self.movies_df['genres'].str.replace('|', ' ')
+        
+        # One-hot encoding des genres
+        all_genres = set()
+        for genres in self.movies_df['genres_list']:
+            if isinstance(genres, list):
+                all_genres.update(genres)
+        
+        print(f"   {len(all_genres)} genres trouvés: {sorted(all_genres)}")
+        
+        for genre in all_genres:
+            self.movies_df[f'genre_{genre}'] = self.movies_df['genres_list'].apply(
+                lambda x: 1 if isinstance(x, list) and genre in x else 0
             )
-            
-            # One-hot encoding des genres
-            all_genres = set()
-            for genres in self.movies_df['genres_list']:
-                if isinstance(genres, list):
-                    all_genres.update(genres)
-            
-            for genre in all_genres:
-                if genre:  # Éviter les genres vides
-                    self.movies_df[f'genre_{genre}'] = self.movies_df['genres_list'].apply(
-                        lambda x: 1 if isinstance(x, list) and genre in x else 0
-                    )
-            
-            print(f"   {len(all_genres)} genres uniques extraits")
-    
-    def process_keywords(self):
-        """Traite la colonne keywords"""
-        print("\n3. Traitement des keywords...")
         
-        if 'keywords' in self.movies_df.columns:
-            # Si keywords est une string simple (ex: "ocean drug abuse")
-            sample = str(self.movies_df['keywords'].iloc[0])
-            
-            if '[' in sample or '{' in sample:
-                # Format JSON
-                self.movies_df['keywords_list'] = self.parse_json_column('keywords', 'name')
-            else:
-                # Format simple avec espaces
-                self.movies_df['keywords_list'] = self.movies_df['keywords'].apply(
-                    lambda x: str(x).split() if pd.notna(x) else []
-                )
-            
-            # Créer string pour TF-IDF
-            self.movies_df['keywords_str'] = self.movies_df['keywords_list'].apply(
-                lambda x: ' '.join(x) if isinstance(x, list) else ''
-            )
-            
-            print(f"   Keywords extraits")
-    
-    def process_cast(self):
-        """Traite la colonne cast"""
-        print("\n4. Traitement du cast...")
+        # 3. Créer des features pour le Content-Based
+        print("\n3. Création des features textuelles...")
         
-        if 'cast' in self.movies_df.columns:
-            sample = str(self.movies_df['cast'].iloc[0])
-            
-            if '[' in sample or '{' in sample:
-                # Format JSON avec structure complexe
-                def parse_cast(x):
-                    try:
-                        if pd.isna(x) or x == '':
-                            return []
-                        x = str(x).replace("'", '"')
-                        data = json.loads(x)
-                        if isinstance(data, list):
-                            return [item.get('name', '') for item in data[:5]]  # Top 5 acteurs
-                        return []
-                    except:
-                        return []
-                
-                self.movies_df['cast_list'] = self.movies_df['cast'].apply(parse_cast)
-            else:
-                # Format simple avec espaces
-                self.movies_df['cast_list'] = self.movies_df['cast'].apply(
-                    lambda x: str(x).split()[:5] if pd.notna(x) else []
-                )
-            
-            # Créer string pour TF-IDF
-            self.movies_df['cast_str'] = self.movies_df['cast_list'].apply(
-                lambda x: ' '.join(x).replace(' ', '_') if isinstance(x, list) else ''
-            )
-            
-            print(f"   Cast extrait (top 5 acteurs)")
-    
-    def process_crew(self):
-        """Traite la colonne crew pour extraire le réalisateur"""
-        print("\n5. Traitement du crew (réalisateur)...")
-        
-        if 'director' in self.movies_df.columns:
-            # Si director est déjà une colonne
-            self.movies_df['director_name'] = self.movies_df['director'].fillna('')
-            print(f"   Réalisateurs extraits de la colonne 'director'")
-        
-        elif 'crew' in self.movies_df.columns:
-            # Extraire le réalisateur depuis crew
-            def extract_director(x):
-                try:
-                    if pd.isna(x) or x == '':
-                        return ''
-                    x = str(x).replace("'", '"')
-                    data = json.loads(x)
-                    if isinstance(data, list):
-                        for person in data:
-                            if isinstance(person, dict) and person.get('job') == 'Director':
-                                return person.get('name', '')
-                    return ''
-                except:
-                    return ''
-            
-            self.movies_df['director_name'] = self.movies_df['crew'].apply(extract_director)
-            print(f"   Réalisateurs extraits de 'crew'")
-    
-    def process_production_companies(self):
-        """Traite les compagnies de production"""
-        print("\n6. Traitement des compagnies de production...")
-        
-        if 'production_companies' in self.movies_df.columns:
-            self.movies_df['production_companies_list'] = self.parse_json_column(
-                'production_companies', 'name'
-            )
-            
-            # Extraire la principale (première)
-            self.movies_df['main_production_company'] = self.movies_df['production_companies_list'].apply(
-                lambda x: x[0] if isinstance(x, list) and len(x) > 0 else ''
-            )
-            
-            print(f"   Compagnies de production extraites")
-    
-    def create_combined_features(self):
-        """Crée des features combinées pour le content-based filtering"""
-        print("\n7. Création des features combinées...")
-        
-        # Combiner toutes les features textuelles
-        text_features = []
-        
-        if 'genres_str' in self.movies_df.columns:
-            text_features.append(self.movies_df['genres_str'])
-        
-        if 'keywords_str' in self.movies_df.columns:
-            text_features.append(self.movies_df['keywords_str'])
-        
-        if 'cast_str' in self.movies_df.columns:
-            text_features.append(self.movies_df['cast_str'])
-        
-        if 'director_name' in self.movies_df.columns:
-            text_features.append(self.movies_df['director_name'].apply(
-                lambda x: str(x).replace(' ', '_')
-            ))
-        
-        # Combiner en une seule string
-        if text_features:
-            self.movies_df['combined_features'] = text_features[0]
-            for feature in text_features[1:]:
-                self.movies_df['combined_features'] = (
-                    self.movies_df['combined_features'] + ' ' + feature
-                )
-            
-            print(f"   Features combinées créées")
-    
-    def create_numerical_features(self):
-        """Crée des features numériques supplémentaires"""
-        print("\n8. Création des features numériques...")
-        
-        # ROI (Return on Investment)
-        self.movies_df['roi'] = self.movies_df.apply(
-            lambda row: (row['revenue'] - row['budget']) / row['budget'] 
-            if row['budget'] > 0 else 0,
-            axis=1
+        # Combiner titre et genres pour la similarité
+        self.movies_df['content'] = (
+            self.movies_df['title_clean'].fillna('') + ' ' +
+            self.movies_df['genres'].fillna('')
         )
         
-        # Popularité normalisée
-        if self.movies_df['popularity'].max() > 0:
-            self.movies_df['popularity_normalized'] = (
-                self.movies_df['popularity'] / self.movies_df['popularity'].max()
-            )
+        print("   Features textuelles créées")
         
-        # Score pondéré (vote_average * vote_count)
-        self.movies_df['weighted_rating'] = (
-            self.movies_df['vote_average'] * 
-            np.log1p(self.movies_df['vote_count'])
-        )
-        
-        # Décennie
-        self.movies_df['decade'] = (self.movies_df['year'] // 10) * 10
-        
-        print(f"   Features numériques créées")
-    
-    def filter_and_clean(self):
-        """Filtre final des données"""
-        print("\n9. Filtrage final...")
-        
-        initial_count = len(self.movies_df)
-        
-        # Garder uniquement les films avec un minimum d'informations
-        self.movies_df = self.movies_df[
-            (self.movies_df['vote_count'] >= 10) &  # Au moins 10 votes
-            (self.movies_df['runtime'] > 0) &        # Runtime valide
-            (self.movies_df['year'] >= 1900)         # Année valide
-        ]
-        
-        print(f"   - Films filtrés: {initial_count - len(self.movies_df)}")
-        print(f"   {len(self.movies_df)} films restants")
-    
-    def save_processed_data(self, output_path: str):
-        """Sauvegarde les données traitées"""
-        print(f"\n10. Sauvegarde des données dans {output_path}...")
-        
-        # Sélectionner les colonnes importantes
-        important_cols = [
-            'id', 'title', 'original_title', 'year', 'runtime',
-            'budget', 'revenue', 'roi',
-            'popularity', 'vote_average', 'vote_count', 'weighted_rating',
-            'genres_str', 'keywords_str', 'cast_str', 'director_name',
-            'combined_features', 'overview', 'tagline',
-            'original_language', 'status'
-        ]
-        
-        # Ajouter les colonnes one-hot des genres
-        genre_cols = [col for col in self.movies_df.columns if col.startswith('genre_')]
-        important_cols.extend(genre_cols)
-
-        # Changer genres_str en genres
-        self.movies_df['genres'] = self.movies_df['genres_str']
-        
-        # Filtrer les colonnes qui existent
-        existing_cols = [col for col in important_cols if col in self.movies_df.columns]
-
-        # Sauvegarder
-        self.movies_df[existing_cols].to_csv(output_path, index=False)
-        print(f"   Données sauvegardées: {len(existing_cols)} colonnes")
-    
-    def get_statistics(self):
-        """Affiche des statistiques sur les données"""
-        print("\n" + "="*60)
-        print("STATISTIQUES DES DONNÉES")
-        print("="*60)
-        
-        print(f"\nNombre total de films: {len(self.movies_df)}")
-        
-        if 'year' in self.movies_df.columns:
-            print(f"Période: {self.movies_df['year'].min():.0f} - {self.movies_df['year'].max():.0f}")
-        
-        if 'genres_list' in self.movies_df.columns:
-            all_genres = set()
-            for genres in self.movies_df['genres_list']:
-                if isinstance(genres, list):
-                    all_genres.update(genres)
-            print(f"Nombre de genres uniques: {len(all_genres)}")
-            print(f"Top 5 genres: {list(all_genres)[:5]}")
-        
-        if 'vote_average' in self.movies_df.columns:
-            print(f"\nNote moyenne: {self.movies_df['vote_average'].mean():.2f}")
-            print(f"Votes moyens: {self.movies_df['vote_count'].mean():.0f}")
-        
-        if 'budget' in self.movies_df.columns:
-            films_avec_budget = self.movies_df[self.movies_df['budget'] > 0]
-            print(f"\nBudget moyen: ${films_avec_budget['budget'].mean():,.0f}")
-            print(f"Revenue moyen: ${films_avec_budget['revenue'].mean():,.0f}")
-        
-        print("\nColonnes disponibles:", len(self.movies_df.columns))
-        print("="*60)
-    
-    def process_all(self, output_path: str = 'data/processed/movies_processed.csv'):
-        """Exécute tout le pipeline de preprocessing"""
-        print("="*60)
-        print("DÉBUT DU PREPROCESSING")
-        print("="*60)
-        
-        self.load_data()
-        self.clean_basic_info()
-        self.process_genres()
-        self.process_keywords()
-        self.process_cast()
-        self.process_crew()
-        self.process_production_companies()
-        self.create_combined_features()
-        self.create_numerical_features()
-        self.filter_and_clean()
-        self.save_processed_data(output_path)
-        self.get_statistics()
-        
-        print("\n" + "="*60)
-        print("PREPROCESSING TERMINÉ AVEC SUCCÈS!")
-        print("="*60)
+        # 4. Statistiques
+        print("\n4. Statistiques des films:")
+        print(f"   - Nombre de films: {len(self.movies_df)}")
+        print(f"   - Période: {self.movies_df['year'].min():.0f} - {self.movies_df['year'].max():.0f}")
+        print(f"   - Films sans année: {self.movies_df['year'].isna().sum()}")
         
         return self.movies_df
-
-
-# ============================================================================
-# FONCTION POUR CRÉER DES RATINGS SYNTHÉTIQUES
-# ============================================================================
-
-def create_synthetic_ratings(movies_df: pd.DataFrame, 
-                            n_users: int = 100,
-                            ratings_per_user: tuple = (10, 50)):
-    """
-    Crée des ratings synthétiques basés sur les films
     
-    Args:
-        movies_df: DataFrame des films
-        n_users: Nombre d'utilisateurs à créer
-        ratings_per_user: (min, max) nombre de ratings par utilisateur
-    """
-    print("\nCréation de ratings synthétiques...")
-    
-    ratings_data = []
-    movie_ids = movies_df['id'].tolist()
-    
-    for user_id in range(1, n_users + 1):
-        # Nombre aléatoire de films notés
-        n_ratings = np.random.randint(ratings_per_user[0], ratings_per_user[1])
+    def process_ratings(self):
+        """
+        Traite les ratings pour le Collaborative Filtering
+        """
+        print("\n" + "="*70)
+        print("PRÉTRAITEMENT DES RATINGS")
+        print("="*70)
         
-        # Sélectionner des films aléatoires
-        rated_movies = np.random.choice(movie_ids, size=n_ratings, replace=False)
+        # Statistiques initiales
+        print("\n1. Statistiques des ratings:")
+        print(f"   - Nombre de ratings: {len(self.ratings_df)}")
+        print(f"   - Nombre d'utilisateurs: {self.ratings_df['userId'].nunique()}")
+        print(f"   - Nombre de films notés: {self.ratings_df['movieId'].nunique()}")
+        print(f"   - Rating moyen: {self.ratings_df['rating'].mean():.2f}")
+        print(f"   - Distribution des ratings:")
+        for rating in sorted(self.ratings_df['rating'].unique()):
+            count = (self.ratings_df['rating'] == rating).sum()
+            pct = count / len(self.ratings_df) * 100
+            print(f"     {rating}: {count:,} ({pct:.1f}%)")
         
-        for movie_id in rated_movies:
-            # Générer un rating basé sur la note moyenne du film (avec du bruit)
-            movie_avg = movies_df[movies_df['id'] == movie_id]['vote_average'].values[0]
+        # Filtrer les films qui ne sont pas dans movies_df
+        print("\n2. Filtrage des données...")
+        initial_count = len(self.ratings_df)
+        self.ratings_df = self.ratings_df[
+            self.ratings_df['movieId'].isin(self.movies_df['movieId'])
+        ]
+        filtered = initial_count - len(self.ratings_df)
+        if filtered > 0:
+            print(f"   {filtered} ratings supprimés (films inexistants)")
+        
+        # Sparsité de la matrice
+        n_users = self.ratings_df['userId'].nunique()
+        n_movies = self.ratings_df['movieId'].nunique()
+        sparsity = 1 - (len(self.ratings_df) / (n_users * n_movies))
+        print(f"\n3. Sparsité de la matrice: {sparsity*100:.2f}%")
+        
+        return self.ratings_df
+    
+    def create_user_item_matrix(self):
+        """
+        Crée la matrice user-item pour le Collaborative Filtering
+        """
+        print("\n" + "="*70)
+        print("CRÉATION DE LA MATRICE USER-ITEM")
+        print("="*70)
+        
+        # Créer la matrice pivot
+        user_item_matrix = self.ratings_df.pivot_table(
+            index='userId',
+            columns='movieId',
+            values='rating',
+            fill_value=0
+        )
+        
+        print(f"\nDimensions de la matrice: {user_item_matrix.shape}")
+        print(f"  - Utilisateurs: {user_item_matrix.shape[0]}")
+        print(f"  - Films: {user_item_matrix.shape[1]}")
+        print(f"  - Valeurs non-nulles: {(user_item_matrix > 0).sum().sum():,}")
+        
+        return user_item_matrix
+    
+    def split_train_test(self, test_size: float = 0.2, random_state: int = 42):
+        """
+        Divise les ratings en train/test
+        
+        Args:
+            test_size: Proportion du test set (0.2 = 20%)
+            random_state: Seed pour la reproductibilité
+        """
+        print("\n" + "="*70)
+        print("DIVISION TRAIN/TEST")
+        print("="*70)
+        
+        # Mélanger et diviser
+        ratings_shuffled = self.ratings_df.sample(
+            frac=1, 
+            random_state=random_state
+        ).reset_index(drop=True)
+        
+        split_idx = int(len(ratings_shuffled) * (1 - test_size))
+        
+        train_data = ratings_shuffled[:split_idx]
+        test_data = ratings_shuffled[split_idx:]
+        
+        print(f"\nTrain set: {len(train_data):,} ratings ({(1-test_size)*100:.0f}%)")
+        print(f"Test set:  {len(test_data):,} ratings ({test_size*100:.0f}%)")
+        
+        # Créer la matrice user-item du train
+        train_matrix = train_data.pivot_table(
+            index='userId',
+            columns='movieId',
+            values='rating',
+            fill_value=0
+        )
+        
+        return train_data, test_data, train_matrix
+    
+    def get_statistics(self):
+        """
+        Affiche des statistiques complètes
+        """
+        print("\n" + "="*70)
+        print("STATISTIQUES COMPLÈTES")
+        print("="*70)
+        
+        if self.movies_df is not None:
+            print("\n FILMS:")
+            print(f"  - Total: {len(self.movies_df)}")
+            print(f"  - Genres uniques: {self.movies_df['genres'].nunique()}")
             
-            # Ajouter du bruit gaussien
-            rating = movie_avg / 2  # Convertir de 0-10 à 0-5
-            rating = rating + np.random.normal(0, 0.5)
-            rating = np.clip(rating, 0.5, 5.0)  # Limiter entre 0.5 et 5
-            rating = round(rating * 2) / 2  # Arrondir à 0.5
+        if self.ratings_df is not None:
+            print("\n RATINGS:")
+            print(f"  - Total: {len(self.ratings_df):,}")
+            print(f"  - Utilisateurs: {self.ratings_df['userId'].nunique():,}")
+            print(f"  - Films notés: {self.ratings_df['movieId'].nunique():,}")
+            print(f"  - Moyenne: {self.ratings_df['rating'].mean():.2f}/5.0")
             
-            ratings_data.append({
-                'userId': user_id,
-                'movieId': movie_id,
-                'rating': rating
-            })
+            # Ratings par utilisateur
+            ratings_per_user = self.ratings_df.groupby('userId').size()
+            print(f"\n Ratings par utilisateur:")
+            print(f"  - Minimum: {ratings_per_user.min()}")
+            print(f"  - Médiane: {ratings_per_user.median():.0f}")
+            print(f"  - Maximum: {ratings_per_user.max()}")
+            
+            # Ratings par film
+            ratings_per_movie = self.ratings_df.groupby('movieId').size()
+            print(f"\n Ratings par film:")
+            print(f"  - Minimum: {ratings_per_movie.min()}")
+            print(f"  - Médiane: {ratings_per_movie.median():.0f}")
+            print(f"  - Maximum: {ratings_per_movie.max()}")
+        
+        if self.users_df is not None:
+            print("\n UTILISATEURS:")
+            print(f"  - Total: {len(self.users_df)}")
+            print(f"  - Genres: {self.users_df['gender'].value_counts().to_dict()}")
     
-    ratings_df = pd.DataFrame(ratings_data)
+    def save_processed_data(self, movies_output: str, ratings_output: str):
+        """
+        Sauvegarde les données traitées au format CSV
+        """
+        print("\n" + "="*70)
+        print("SAUVEGARDE DES DONNÉES")
+        print("="*70)
+        
+        # Sauvegarder les films
+        if self.movies_df is not None:
+            self.movies_df.to_csv(movies_output, index=False)
+            print(f"\n Films sauvegardés: {movies_output}")
+            print(f"  - {len(self.movies_df)} lignes")
+            print(f"  - {len(self.movies_df.columns)} colonnes")
+        
+        # Sauvegarder les ratings
+        if self.ratings_df is not None:
+            self.ratings_df.to_csv(ratings_output, index=False)
+            print(f"\n Ratings sauvegardés: {ratings_output}")
+            print(f"  - {len(self.ratings_df):,} lignes")
+            print(f"  - {len(self.ratings_df.columns)} colonnes")
     
-    print(f"{len(ratings_df)} ratings créés pour {n_users} utilisateurs")
-    print(f"Moyenne de {len(ratings_df) / n_users:.1f} ratings par utilisateur")
-    
-    return ratings_df
+    def process_all(self, 
+                   movies_path: str,
+                   ratings_path: str,
+                   users_path: str = None,
+                   output_movies: str = 'data/processed/movies_processed.csv',
+                   output_ratings: str = 'data/processed/ratings_processed.csv') -> Tuple:
+        """
+        Pipeline complet de preprocessing
+        
+        Returns:
+            movies_df, ratings_df, user_item_matrix
+        """
+        print("\n" + "="*70)
+        print("PIPELINE COMPLET DE PREPROCESSING")
+        print("="*70)
+        
+        # 1. Charger les données
+        self.load_movielens_data(movies_path, ratings_path, users_path)
+        
+        # 2. Traiter les films
+        self.process_movies()
+        
+        # 3. Traiter les ratings
+        self.process_ratings()
+        
+        # 4. Créer la matrice user-item
+        user_item_matrix = self.create_user_item_matrix()
+        
+        # 5. Statistiques
+        self.get_statistics()
+        
+        # 6. Sauvegarder
+        self.save_processed_data(output_movies, output_ratings)
+        
+        print("\n" + "="*70)
+        print("PREPROCESSING TERMINÉ AVEC SUCCÈS!")
+        print("="*70)
+        
+        return self.movies_df, self.ratings_df, user_item_matrix
 
 
 # ============================================================================
-# SCRIPT PRINCIPAL
+# EXEMPLE D'UTILISATION
 # ============================================================================
 
 def main():
-    """Script principal"""
+    """Exemple d'utilisation du preprocessor"""
     
-    # Chemins des fichiers
-    input_file = 'data/raw/movies.csv'
-    output_movies = 'data/processed/movies_processed.csv'
-    output_ratings = 'data/processed/ratings_synthetic.csv'
+    # Initialiser le preprocessor
+    preprocessor = MovieLensPreprocessor()
     
-    # Preprocessing des films
-    preprocessor = MovieDataPreprocessor(input_file)
-    movies_df = preprocessor.process_all(output_movies)
-    
-    # Créer des ratings synthétiques
-    print("\n" + "="*60)
-    ratings_df = create_synthetic_ratings(
-        movies_df, 
-        n_users=200,  # 200 utilisateurs
-        ratings_per_user=(20, 100)  # Entre 20 et 100 films notés
+    # Pipeline complet
+    movies_df, ratings_df, user_item_matrix = preprocessor.process_all(
+        movies_path='data/raw/movies.dat',
+        ratings_path='data/raw/ratings.dat',
+        users_path='data/raw/users.dat',  # Optionnel
+        output_movies='data/processed/movies_processed.csv',
+        output_ratings='data/processed/ratings_processed.csv'
     )
     
-    # Sauvegarder les ratings
-    ratings_df.to_csv(output_ratings, index=False)
-    print(f"Ratings sauvegardés dans {output_ratings}")
-    print("="*60)
+    # Diviser en train/test
+    train_data, test_data, train_matrix = preprocessor.split_train_test(
+        test_size=0.2,
+        random_state=42
+    )
     
-    print("\nDonnées prêtes pour le système de recommandation!")
-    print(f"   - Films: {output_movies}")
-    print(f"   - Ratings: {output_ratings}")
+    print("\n DONNÉES PRÊTES POUR L'ENTRAÎNEMENT:")
+    print(f"  - movies_df: {movies_df.shape}")
+    print(f"  - train_data: {len(train_data):,} ratings")
+    print(f"  - test_data: {len(test_data):,} ratings")
+    print(f"  - train_matrix: {train_matrix.shape}")
+    
+    return movies_df, train_data, test_data, train_matrix
 
 
 if __name__ == "__main__":

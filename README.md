@@ -123,7 +123,7 @@ movie-recommender-advanced/
 │   │   ├── collaborative_filtering.py     # Baseline CF
 │   │   ├── content_based.py               # Baseline CB
 │   │   ├── hybrid_recommender.py          # Baseline Hybrid
-│   │   └── advanced_recommender.py        # 🆕 Tous les modèles avancés
+│   │   └── advanced_recommender.py        # Tous les modèles avancés
 │   │
 │   └── evaluation/
 │       └── metrics.py
@@ -132,18 +132,18 @@ movie-recommender-advanced/
 │   └── app.py                              # API Flask étendue
 │
 ├── notebooks/
-│   ├── 01_baseline_analysis.ipynb
-│   ├── 02_advanced_models.ipynb           # 🆕
-│   ├── 03_deep_learning_ncf.ipynb         # 🆕
-│   └── 04_ensemble_evaluation.ipynb       # 🆕
+│   └── notebooks/data_processing.ipynb
+|
 │
 ├── tests/
 │   ├── test_advanced_models.py            # 🆕
 │   └── test_ensemble.py                   # 🆕
 │
 ├── main.py                                 # Baseline
-├── advanced_main.py                        # 🆕 Système avancé
+├── advanced_main.py 
+├── data_downloader.py
 ├── preprocessing_script.py
+├── __init__.py
 └── README.md
 ```
 
@@ -673,4 +673,4 @@ def recommend_for_new_user(preferences):
 
 **Fait avec ❤️ et 🧠 par l'équipe Advanced Recommender**
 
-*Dernière mise à jour : Décembre 2024*
+*Dernière mise à jour : 45 Décembre 2025*

@@ -1,0 +1,23 @@
+{
+  "dataset": "1m",
+  "n_movies": 3883,
+  "n_users": 6040,
+  "n_ratings": 1000209,
+  "sparsity": 0.9573532020200125,
+  "avg_rating": 3.581564453029317,
+  "std_rating": 1.117101845373258,
+  "min_rating": 1.0,
+  "max_rating": 5.0,
+  "avg_ratings_per_user": 165.5975165562914,
+  "median_ratings_per_user": 96.0,
+  "avg_ratings_per_movie": 269.88909875876953,
+  "median_ratings_per_movie": 123.5,
+  "n_genres": 18,
+  "top_5_genres": {
+    "Drama": 1603,
+    "Comedy": 1200,
+    "Action": 503,
+    "Thriller": 492,
+    "Romance": 471
+  }
+}

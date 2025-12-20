@@ -139,7 +139,7 @@ class MovieLensDownloader:
         if extract_dir.exists():
             print(f"   Déjà extrait: {extract_dir}")
             return extract_dir
-        
+
         with zipfile.ZipFile(zip_path, 'r') as zip_ref:
             zip_ref.extractall(self.raw_dir)
         
@@ -283,74 +283,72 @@ class MovieLensDownloader:
         # Standardiser
         if 'movieId' not in links.columns and 'movie_id' in links.columns:
             links.rename(columns={'movie_id': 'movieId'}, inplace=True)
-        
+
         print(f"   {len(links)} links chargés")
         return links
-    
+
     def enrich_movies_with_tags(self, movies, tags):
         """Enrichit les films avec les tags"""
         if tags is None:
             return movies
-        
+
         print(f"\nEnrichissement avec les tags...")
-        
+
         # Agréger les tags par film
         movie_tags = tags.groupby('movieId')['tag'].apply(
             lambda x: '|'.join(x.astype(str).str.lower())
         ).reset_index()
         movie_tags.rename(columns={'tag': 'tags'}, inplace=True)
-        
+
         # Merger
         movies = movies.merge(movie_tags, on='movieId', how='left')
         movies['tags'] = movies['tags'].fillna('')
-        
+
         print(f"   Tags ajoutés pour {movie_tags.shape[0]} films")
         return movies
-    
+
     def create_statistics(self, movies, ratings, tags=None):
-        """Crée des statistiques sur le dataset"""
         print(f"\nCalcul des statistiques...")
-        
-        # Stats basiques
-        stats = {
-            'dataset': self.dataset_name,
-            'n_movies': len(movies),
-            'n_users': ratings['userId'].nunique(),
-            'n_ratings': len(ratings),
-            'sparsity': 1 - (len(ratings) / (len(movies) * ratings['userId'].nunique())),
-            'avg_rating': ratings['rating'].mean(),
-            'std_rating': ratings['rating'].std(),
-            'min_rating': ratings['rating'].min(),
-            'max_rating': ratings['rating'].max()
-        }
-        
-        # Ratings par utilisateur
+
         ratings_per_user = ratings.groupby('userId').size()
-        stats['avg_ratings_per_user'] = ratings_per_user.mean()
-        stats['median_ratings_per_user'] = ratings_per_user.median()
-        
-        # Ratings par film
         ratings_per_movie = ratings.groupby('movieId').size()
-        stats['avg_ratings_per_movie'] = ratings_per_movie.mean()
-        stats['median_ratings_per_movie'] = ratings_per_movie.median()
-        
+
         # Genres
         all_genres = []
         for genres_str in movies['genres']:
             if pd.notna(genres_str) and genres_str:
                 all_genres.extend(genres_str.split('|'))
-        
+
         genre_counts = pd.Series(all_genres).value_counts()
-        stats['n_genres'] = len(genre_counts)
-        stats['top_5_genres'] = genre_counts.head(5).to_dict()
-        
-        # Tags
+
+        stats = {
+            'dataset': self.dataset_name,
+            'n_movies': int(len(movies)),
+            'n_users': int(ratings['userId'].nunique()),
+            'n_ratings': int(len(ratings)),
+            'sparsity': float(1 - (len(ratings) / (len(movies) * ratings['userId'].nunique()))),
+
+            'avg_rating': float(ratings['rating'].mean()),
+            'std_rating': float(ratings['rating'].std()),
+            'min_rating': float(ratings['rating'].min()),
+            'max_rating': float(ratings['rating'].max()),
+
+            'avg_ratings_per_user': float(ratings_per_user.mean()),
+            'median_ratings_per_user': float(ratings_per_user.median()),
+
+            'avg_ratings_per_movie': float(ratings_per_movie.mean()),
+            'median_ratings_per_movie': float(ratings_per_movie.median()),
+
+            'n_genres': int(len(genre_counts)),
+            'top_5_genres': {k: int(v) for k, v in genre_counts.head(5).items()}
+        }
+
         if tags is not None:
-            stats['n_tags'] = len(tags)
-            stats['n_unique_tags'] = tags['tag'].nunique()
-        
+            stats['n_tags'] = int(len(tags))
+            stats['n_unique_tags'] = int(tags['tag'].nunique())
+
         return stats
-    
+
     def save_processed_data(self, movies, ratings, tags=None, links=None, stats=None):
         """Sauvegarde les données traitées"""
         print(f"\nSauvegarde des données traitées...")
@@ -364,51 +362,51 @@ class MovieLensDownloader:
         ratings_path = self.processed_dir / f'ratings_{self.dataset_name}.csv'
         ratings.to_csv(ratings_path, index=False)
         print(f"   Ratings sauvegardés: {ratings_path}")
-        
+
         # Sauvegarder tags
         if tags is not None:
             tags_path = self.processed_dir / f'tags_{self.dataset_name}.csv'
             tags.to_csv(tags_path, index=False)
             print(f"   Tags sauvegardés: {tags_path}")
-        
+
         # Sauvegarder links
         if links is not None:
             links_path = self.processed_dir / f'links_{self.dataset_name}.csv'
             links.to_csv(links_path, index=False)
             print(f"   Links sauvegardés: {links_path}")
-        
+
         # Sauvegarder statistiques
         if stats is not None:
             stats_path = self.processed_dir / f'stats_{self.dataset_name}.json'
             with open(stats_path, 'w') as f:
                 json.dump(stats, f, indent=2)
             print(f"   Statistiques sauvegardées: {stats_path}")
-    
+
     def display_statistics(self, stats):
         """Affiche les statistiques"""
         print("\n" + "="*80)
         print(f"STATISTIQUES - MOVIELENS {self.dataset_name.upper()}")
         print("="*80)
-        
+
         print(f"\nDonnées générales:")
         print(f"   Films: {stats['n_movies']:,}")
         print(f"   Utilisateurs: {stats['n_users']:,}")
         print(f"   Ratings: {stats['n_ratings']:,}")
         print(f"   Sparsité: {stats['sparsity']:.2%}")
-        
+
         print(f"\nRatings:")
         print(f"   Moyenne: {stats['avg_rating']:.2f}")
         print(f"   Écart-type: {stats['std_rating']:.2f}")
         print(f"   Min-Max: {stats['min_rating']:.1f} - {stats['max_rating']:.1f}")
-        
+
         print(f"\nPar utilisateur:")
         print(f"   Moyenne: {stats['avg_ratings_per_user']:.1f} ratings")
         print(f"   Médiane: {stats['median_ratings_per_user']:.0f} ratings")
-        
+
         print(f"\nPar film:")
         print(f"   Moyenne: {stats['avg_ratings_per_movie']:.1f} ratings")
         print(f"   Médiane: {stats['median_ratings_per_movie']:.0f} ratings")
-        
+
         print(f"\nGenres:")
         print(f"   Nombre de genres: {stats['n_genres']}")
         print(f"   Top 5:")
@@ -439,14 +437,14 @@ class MovieLensDownloader:
         ratings = self.load_ratings(extract_dir)
         tags = self.load_tags(extract_dir)
         links = self.load_links(extract_dir)
-        
+
         # 4. Enrichir
         if tags is not None:
             movies = self.enrich_movies_with_tags(movies, tags)
-        
+
         # 5. Statistiques
         stats = self.create_statistics(movies, ratings, tags)
-        
+
         # 6. Sauvegarder
         self.save_processed_data(movies, ratings, tags, links, stats)
         
@@ -475,10 +473,11 @@ def main():
     print("   • Pour production: '1m' ou '20m'")
     print("   • Pour recherche: '25m' ou 'latest'")
     
-    dataset_choice = input("\n Votre choix (défaut: latest-small): ").strip().lower()
+    dataset_choice = '1m'
+    # dataset_choice = input("\n Votre choix (défaut: latest-small): ").strip().lower()
     
     if not dataset_choice:
-        dataset_choice = 'latest-small'
+        dataset_choice = '1m'
     
     if dataset_choice not in MovieLensDownloader.DATASETS:
         print(f"\nDataset '{dataset_choice}' non valide!")
