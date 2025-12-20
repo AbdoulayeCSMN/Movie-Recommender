@@ -1,4 +1,4 @@
-# 🚀 Système de Recommandation de Films - Version Avancée
+# 🚀 Système de Recommandation de Films
 
 Un système de recommandation state-of-the-art combinant **7 algorithmes avancés** avec API REST complète et techniques de Deep Learning.
 
