@@ -502,7 +502,7 @@ def recommend_for_new_user(preferences):
 | **CHAIBOU SAIDOU ABDOULAYE** |
 | **NANKOULI MARK THIERY** |
 | **DIALLO SOULEYMANE** |
-| **HINIMDOU MORSIA GUITHAM** |
+| **HINIMDOU MORSIA GUITDAM** |
 
 ### Encadrement
 
