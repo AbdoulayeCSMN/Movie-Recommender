@@ -200,11 +200,9 @@ for movie_id, score in recommendations:
 
 ```bash
 # Télécharger MovieLens 20M
-python movielens_downloader.py
+python data_downloader.py
 # Choisir: 20m
 
-# Ou directement:
-python quick_setup.py 20m
 ```
 
 ### Utiliser dans le code:

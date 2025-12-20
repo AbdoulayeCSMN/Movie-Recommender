@@ -52,18 +52,18 @@ Un système de recommandation state-of-the-art combinant **7 algorithmes avancé
 
 ## 📊 Comparaison Baseline vs Avancé
 
-| Métrique | Baseline | Avancé | Amélioration |
-|----------|----------|--------|--------------|
-| **RMSE** | 0.92 | **0.78** | ↓ 15% |
-| **MAE** | 0.71 | **0.61** | ↓ 14% |
-| **Precision@10** | 0.68 | **0.82** | ↑ 21% |
-| **NDCG@10** | 0.74 | **0.88** | ↑ 19% |
-| **Diversité** | 0.45 | **0.71** | ↑ 58% |
-| **Temps d'entraînement** | 2 min | 8 min | - |
+| Métrique | Baseline |
+|----------|----------|
+| **RMSE** | 0.92 |
+| **MAE** | 0.71 |
+| **Precision@10** | 0.68 |
+| **NDCG@10** | 0.74 |
+| **Diversité** | 0.45 |
+| **Temps d'entraînement** | 2 min |
 
 ---
 
-## ✨ Fonctionnalités Avancées
+##  Fonctionnalités Avancées (Modeles sauves dans asvanced_models.py)
 
 - ✅ **7 Algorithmes de pointe** (vs 3 en baseline)
 - ✅ **Deep Learning intégré** (Neural Collaborative Filtering)
@@ -76,11 +76,11 @@ Un système de recommandation state-of-the-art combinant **7 algorithmes avancé
 
 ---
 
-## 🚀 Installation Rapide
+## Installation Rapide
 
 ```bash
 # 1. Cloner et installer
-git clone https://github.com/votre-username/movie-recommender-advanced.git
+git clone https://github.com/AbdoulayeCSMN/movie-recommender-advanced.git
 cd movie-recommender-advanced
 python -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
@@ -88,269 +88,152 @@ pip install -r requirements.txt
 
 # 2. Préparer les données
 mkdir -p data/raw data/processed
-# Placer movies.csv dans data/raw/
-
-# 3. Preprocessing
-python preprocessing_script.py
-
+```
+**Telecharger les dataset movieLens de votre choix**
+```bash
+# Dossiers personnalisés
+python download_movielens.py --dataset 1m --raw-dir custom/raw --processed-dir custom/processed
+```
+```bash
+# Seulement raw personnalisé
+python download_movielens.py --dataset 1m --raw-dir my_data/raw
+```
+```bash
+# Seulement processed personnalisé  
+python download_movielens.py --dataset 1m --processed-dir my_data/processed
+```
+```bash
+# Afficher les datasets disponibles  
+python download_movielens.py --list
+```
+```bash
 # 4. Lancer le système avancé
 python advanced_main.py
 
 # 5. Démarrer l'API (optionnel)
-cd api && python app.py
+uvicorn run faastapi_app.py
+```
+```bash
+# 5. Démarrer le front streamlit
+streamlit run streamlit_app.py
 ```
 
 ---
 
-## 📁 Structure du Projet Avancé
+## 📁 Structure du Projet movia-recommender
 
-```
-movie-recommender-advanced/
-│
-├── data/
-│   ├── raw/
-│   │   └── movies.csv
-│   └── processed/
-│       ├── movies_processed.csv
-│       └── ratings_synthetic.csv
-│
-├── src/
-│   ├── data/
-│   │   ├── data_loader.py
-│   │   └── preprocessor.py
-│   │
-│   ├── models/
-│   │   ├── collaborative_filtering.py     # Baseline CF
-│   │   ├── content_based.py               # Baseline CB
-│   │   ├── hybrid_recommender.py          # Baseline Hybrid
-│   │   └── advanced_recommender.py        # Tous les modèles avancés
-│   │
-│   └── evaluation/
-│       └── metrics.py
-│
-├── api/
-│   └── app.py                              # API Flask étendue
-│
-├── notebooks/
-│   └── notebooks/data_processing.ipynb
-|
-│
-├── tests/
-│   ├── test_advanced_models.py            # 🆕
-│   └── test_ensemble.py                   # 🆕
-│
-├── main.py                                 # Baseline
-├── advanced_main.py 
-├── data_downloader.py
-├── preprocessing_script.py
-├── __init__.py
-└── README.md
+```tree
+movia-recommender
+|-- config
+|   |-- config.yaml
+|-- data
+|   |-- processed
+|   |   |-- movies_1m.csv
+|   |   |-- movies_processed.csv
+|   |   |-- ratings_1m.csv
+|   |   |-- ratings_synthetic.csv
+|   |   |-- stats_1m.json
+|   |-- raw
+|   |   |-- ml-1m
+|   |   |   |-- movies.dat
+|   |   |   |-- ratings.dat
+|   |   |   |-- README
+|   |   |   |-- users.dat
+|   |   |-- ml-1m.zip
+|   |   |-- movies.csv
+|   |-- process_movie.py
+|-- notebooks
+|   |-- data_processing.ipynb
+|-- src
+|   |-- data
+|   |   |-- __pycache__
+|   |   |   |-- data_loader.cpython-312.pyc
+|   |   |   |-- preprocessor.cpython-312.pyc
+|   |   |-- data_loader.py
+|   |   |-- preprocessor.py
+|   |-- evaluation
+|   |   |-- __pycache__
+|   |   |   |-- metrics.cpython-312.pyc
+|   |   |-- metrics.py
+|   |-- models
+|   |   |-- __pycache__
+|   |   |   |-- advanced_models.cpython-312.pyc
+|   |   |   |-- advanced_recommender.cpython-312.pyc
+|   |   |   |-- collaborative_filtering.cpython-312.pyc
+|   |   |   |-- content_based.cpython-312.pyc
+|   |   |   |-- hybrid_recommender.cpython-312.pyc
+|   |   |   |-- recommender_system.cpython-312.pyc
+|   |   |   |-- __init__.cpython-312.pyc
+|   |   |-- advanced_models.py
+|   |   |-- collaborative_filtering.py
+|   |   |-- content_based.py
+|   |   |-- hybrid_recommender.py
+|   |   |-- recommender_system.py
+|   |   |-- __init__.py
+|   |-- utils
+|   |-- __pycache__
+|   |   |-- __init__.cpython-312.pyc
+|   |-- __init__.py
+|-- __pycache__
+|   |-- fastapi_app.cpython-312.pyc
+|-- .gitignore
+|-- arc.ps1
+|-- download_movielens.py
+|-- fastapi_app.py
+|-- guid.md
+|-- main.py
+|-- README.md
+|-- requirements.txt
+|-- setup.py
+|-- streamlit_app.py
+|-- __init__.py
+
 ```
 
 ---
 
-## 💻 Utilisation Avancée
+## Utilisation
 
 ### 1. Système Complet (Tous les modèles)
 
 ```python
-from advanced_main import AdvancedRecommenderSystem
+from src.models.recommender_system import RecommenderSystem
+from src.data.data_loader import MovieLensDataLoader
+from src.data.preprocessor import MoviePreprocessor
 
 # Initialiser
-system = AdvancedRecommenderSystem()
+system = RecommenderSystem()
 
 # Charger et prétraiter
-system.load_and_preprocess_data(
-    'data/processed/movies_processed.csv',
-    'data/processed/ratings_synthetic.csv'
-)
+system.load_and_prepare(
+        _loader = MovieLensDataLoader,
+        _preprocessor = MoviePreprocessor,
+        movies_path='data/processed/movies_1m.csv',
+        ratings_path='data/processed/ratings_1m.csv',
+        test_size=0.2
+    )
 
-# Entraîner tous les modèles (baseline + avancés)
-system.train_baseline_models()
-system.train_advanced_models()
+# 2. Entraîner tous les modèles base-lines sauf les avances
+system.train_all_models(use_advanced=False) 
 
-# Créer l'ensemble
-system.create_ensemble_model()
-system.add_diversity_enhancement()
-
-# Obtenir des recommandations
-recommendations = system.demonstrate_recommendations(user_id=1)
+# Obtenir 5 des recommandations pour l'utilisateur avec l'id 1
+system.demo_recommendations(user_id=1, n=5)
 ```
-
-### 2. Utilisation de Modèles Spécifiques
-
-#### **SVD avec SGD**
-```python
-from models.advanced_recommender import MatrixFactorizationSVD
-
-svd = MatrixFactorizationSVD(
-    n_factors=100,      # Nombre de facteurs latents
-    n_epochs=20,        # Nombre d'itérations
-    lr=0.005,           # Learning rate
-    reg=0.02            # Régularisation
-)
-svd.fit(user_item_matrix)
-
-# Recommandations
-recs = svd.recommend(user_id=1, user_item_matrix=matrix, n_recommendations=10)
-```
-
-#### **SVD++ (avec feedbacks implicites)**
-```python
-from models.advanced_recommender import SVDPlusPlus
-
-svdpp = SVDPlusPlus(n_factors=100, n_epochs=20)
-svdpp.fit(user_item_matrix)
-
-# Prédire un rating
-predicted_rating = svdpp.predict(user_id=1, item_id=50)
-```
-
-#### **Neural Collaborative Filtering**
-```python
-from models.advanced_recommender import NeuralCollaborativeFiltering
-
-ncf = NeuralCollaborativeFiltering(
-    n_users=n_users,
-    n_items=n_items,
-    embedding_dim=50,
-    hidden_layers=[128, 64, 32]
-)
-ncf.fit(user_item_matrix, n_epochs=10, lr=0.001)
-
-# Prédiction
-rating = ncf.predict(user_id=5, item_id=100)
-```
-
-#### **Recommandations Contextuelles**
-```python
-from models.advanced_recommender import ContextAwareRecommender
-
-context_model = ContextAwareRecommender(base_model=svd)
-
-# Ajouter des contextes
-context_model.add_context('time_of_day', 'evening', weight=1.2)
-context_model.add_context('day_of_week', 'weekend', weight=1.1)
-context_model.add_context('mood', 'relaxed', weight=1.15)
-
-# Recommander avec contexte
-context = {'time_of_day': 'evening', 'day_of_week': 'weekend', 'mood': 'relaxed'}
-recs = context_model.recommend_with_context(user_id=1, context=context, n_recommendations=10)
-```
-
-#### **Ensemble de Modèles**
-```python
-from models.advanced_recommender import EnsembleRecommender
-
-# Créer l'ensemble
-ensemble = EnsembleRecommender(
-    models=[svd, svdpp, hybrid],
-    weights=[0.35, 0.35, 0.30]
-)
-
-# Recommandations d'ensemble
-recs = ensemble.recommend(user_item_matrix, user_id=1, n_recommendations=10)
-```
-
-#### **Diversité Maximale**
-```python
-from models.advanced_recommender import DiversityEnhancer
-
-diversity_model = DiversityEnhancer(
-    base_model=ensemble,
-    diversity_weight=0.3  # 30% poids pour la diversité
-)
-
-# Recommandations diversifiées
-diverse_recs = diversity_model.recommend_with_diversity(
-    user_id=1,
-    movies_df=movies,
-    user_item_matrix=matrix,
-    n_recommendations=10
-)
-```
-
----
 
 ## 🌐 API REST Avancée
 
 ### Nouveaux Endpoints
 
-#### **Modèles Avancés**
+#### **Recommandantion**
 
-**`POST /recommend/svd`** - Recommandations SVD optimisé
+**`POST /recommend/`** - Recommandations
 ```bash
 curl -X POST http://localhost:5000/recommend/svd \
   -H "Content-Type: application/json" \
   -d '{
     "user_id": 1,
-    "n_recommendations": 10
-  }'
-```
-
-**`POST /recommend/svdpp`** - Recommandations SVD++
-```bash
-curl -X POST http://localhost:5000/recommend/svdpp \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_id": 1,
-    "n_recommendations": 10
-  }'
-```
-
-**`POST /recommend/ncf`** - Recommandations Deep Learning
-```bash
-curl -X POST http://localhost:5000/recommend/ncf \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_id": 1,
-    "n_recommendations": 10
-  }'
-```
-
-**`POST /recommend/ensemble`** - Recommandations d'ensemble
-```bash
-curl -X POST http://localhost:5000/recommend/ensemble \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_id": 1,
-    "n_recommendations": 10
-  }'
-```
-
-**`POST /recommend/context-aware`** - Recommandations contextuelles
-```bash
-curl -X POST http://localhost:5000/recommend/context-aware \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_id": 1,
-    "n_recommendations": 10,
-    "context": {
-      "time_of_day": "evening",
-      "day_of_week": "weekend",
-      "mood": "relaxed"
-    }
-  }'
-```
-
-**`POST /recommend/diverse`** - Recommandations diversifiées
-```bash
-curl -X POST http://localhost:5000/recommend/diverse \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_id": 1,
-    "n_recommendations": 10,
-    "diversity_weight": 0.3
-  }'
-```
-
-**`POST /compare-all-models`** - Compare tous les modèles
-```bash
-curl -X POST http://localhost:5000/compare-all-models \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_id": 1,
-    "n_recommendations": 5
+    "model": 10,
+    "n": 10
   }'
 ```
 
@@ -386,7 +269,7 @@ curl -X POST http://localhost:5000/compare-all-models \
 
 ---
 
-## 📚 Algorithmes Détaillés
+## Algorithmes Détaillés
 
 ### 1. Matrix Factorization (SVD optimisé)
 
@@ -479,7 +362,7 @@ Où:
 
 ---
 
-## 📊 Métriques d'Évaluation Avancées
+## Métriques d'Évaluation Avancées
 
 ### Métriques Implémentées
 
@@ -495,26 +378,17 @@ Où:
 ### Exemple d'évaluation
 
 ```python
-from evaluation.metrics import AdvancedMetrics
+system.evaluate_all(k=10)
 
-metrics = AdvancedMetrics()
-
-# Évaluer un modèle
-results = metrics.evaluate_comprehensive(
-    model=ensemble,
-    test_data=test_ratings,
-    movies_df=movies,
-    k_values=[5, 10, 20]
-)
-
-print(results)
 # {
+#  CF:
 #     'RMSE': 0.78,
 #     'MAE': 0.61,
+#     'Coverage': 0.65,
+#   CB:
 #     'Precision@10': 0.82,
 #     'Recall@10': 0.71,
 #     'NDCG@10': 0.88,
-#     'Coverage': 0.65,
 #     'Diversity': 0.71,
 #     'Serendipity': 0.54
 # }
@@ -522,7 +396,7 @@ print(results)
 
 ---
 
-## ⚙️ Configuration Avancée
+## Configuration Avancée
 
 **`config/advanced_config.yaml`**
 ```yaml
@@ -623,12 +497,12 @@ def recommend_for_new_user(preferences):
 
 ### Développeurs
 
-| Nom | Rôle | Contributions |
-|-----|------|---------------|
-| **CHAIBOU SAIDOU ABDOULAYE** | Lead Developer | SVD, SVD++, API |
-| **NANKOULI MARK THIERY** | ML Engineer | NCF, Deep Learning |
-| **DIALLO SOULEYMANE** | Data Scientist | Ensemble, Métriques |
-| **HINIMDOU MORSIA GUITHAM** | Backend Dev | Context-Aware, Diversity |
+| Nom |
+|-----|
+| **CHAIBOU SAIDOU ABDOULAYE** |
+| **NANKOULI MARK THIERY** |
+| **DIALLO SOULEYMANE** |
+| **HINIMDOU MORSIA GUITHAM** |
 
 ### Encadrement
 
@@ -636,7 +510,7 @@ def recommend_for_new_user(preferences):
 
 ---
 
-## 📄 Licence & Citation
+## Licence & Citation
 
 **Licence:** MIT
 
@@ -671,6 +545,8 @@ def recommend_for_new_user(preferences):
 
 ---
 
-**Fait avec ❤️ et 🧠 par l'équipe Advanced Recommender**
+**Fait avec ❤️ et 🧠 par l'équipe**
 
-*Dernière mise à jour : 45 Décembre 2025*
+>> Toute contribution est la bienvenue
+
+*Dernière mise à jour : 20 Décembre 2025*

@@ -19,7 +19,6 @@ def main():
     system.evaluate_all_fast(k=10)
     
     # 1. Charger et préparer les données
-    # OPTION 1: Fichiers .dat (MovieLens original)
     system.load_and_prepare(
         _loader = MovieLensDataLoader,
         _preprocessor = MoviePreprocessor,

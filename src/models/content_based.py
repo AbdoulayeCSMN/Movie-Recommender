@@ -30,10 +30,10 @@ class ContentBasedRecommender:
             movie_idx = self.movies[self.movies['movieId'] == movie_id].index[0]
         except IndexError:
             return []
-        
+
         similarities = self.similarity_matrix[movie_idx]
         similar_indices = np.argsort(similarities)[::-1][1:n_similar+1]
-        
+
         similar_movies = []
         for idx in similar_indices:
             similar_movies.append({
